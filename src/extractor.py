@@ -12,27 +12,56 @@ extractor.py - שליפת EXIF מתמונות
 """
 
 
+def dms_to_decimal(dms, ref):
+    if not dms or not ref:
+        return None
+
+    degrees = dms[0]
+    minutes = dms[1]
+    seconds = dms[2]
+    # to convert from degrees minutes and seconds to decimal float
+    decimal = degrees + (minutes / 60.0) + (seconds / 3600.0)
+
+    if ref in ['S', 'W']:
+        decimal = -decimal
+
+    return float(decimal)
+
+
 def has_gps(data: dict):
-    pass
+    return 'GPSInfo' in data and len(data['GPSInfo']) > 0
 
 
 def latitude(data: dict):
-    pass
+    if has_gps(data):
+        gps_info = data['GPSInfo']
+        return dms_to_decimal(gps_info.get(2), gps_info.get(1))
+    return None
 
 
 def longitude(data: dict):
-    pass
+    if has_gps(data):
+        gps_info = data['GPSInfo']
+        return dms_to_decimal(gps_info.get(4), gps_info.get(3))
+    return None
+
 
 def datatime(data: dict):
-    pass
+    date = data.get("DateTimeOriginal")
+
+    if date:
+        formatted_date = date.replace(':', '-', 2)
+        return formatted_date
 
 
 def camera_make(data: dict):
-    pass
+    make = data.get("Make")
+    return make
 
 
 def camera_model(data: dict):
-    pass
+    model = data.get("Model")
+    return model
 
 
 def extract_metadata(image_path):
@@ -95,4 +124,15 @@ def extract_all(folder_path):
     Returns:
         list של dicts (כמו extract_metadata)
     """
-    pass
+    all_data_list = []
+    files = os.listdir(folder_path)
+
+    for filename in files:
+        if filename.lower().endswith(('.jpg', '.jpeg')):
+            full_path = os.path.join(folder_path, filename)
+            all_data_list.append(extract_metadata(full_path))
+
+    return all_data_list
+
+# to test change to your local path
+# print(extract_all("/Users/danielkhabirkhanov/Study/KodKode/image_intel/image_intel_the_winning_team/images/ready"))

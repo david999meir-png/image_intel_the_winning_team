@@ -15,9 +15,26 @@ map_view.py - יצירת מפה אינטראקטיבית
 
 import folium
 
-
 def sort_by_time(arr):
-    pass
+    '''
+
+    Args:
+        arr:
+            list
+    Returns:
+        HDML string
+
+    '''
+    fileread = [x for x in arr if x.get("datetime")]
+    fileread.sort(key=lambda x: x["datetime"])
+
+    html = "<div class=timeline>\n"
+
+    for i in fileread:
+        html += f"<div>{i['datetime']} - {i['filename']}</div>\n"
+
+    html += "</div>"
+    return html
 
 
 def create_map(images_data):
@@ -30,8 +47,23 @@ def create_map(images_data):
     Returns:
         string של HTML (המפה)
     """
-    pass
+    gps_images = [img for img in images_data if img["has_gps"]]
 
+    if not gps_images:
+        return "<h2>No GPS data found</h2>"
+
+    center_lat = sum(img["latitude"] for img in gps_images) / len(gps_images)
+    center_lon = sum(img["longitude"] for img in gps_images) / len(gps_images)
+
+    m = folium.Map(location=[center_lat, center_lon], zoom_start=8)
+
+    for img in gps_images:
+        folium.Marker(
+            location=[img["latitude"], img["longitude"]],
+            popup=f"{img['filename']}<br>{img['datetime']}<br>{img['camera_model']}",
+        ).add_to(m)
+
+    return m._repr_html_()
 
 
 if __name__ == "__main__":
